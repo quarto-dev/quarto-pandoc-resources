@@ -85,7 +85,7 @@ if [ -n "$out_path" ] && [ -e "$out_path" ]; then
   cp -R "$out_path" "$cap/reference/"
 fi
 
-# Re-emit pandoc's streams so the caller (q2) sees what it would have seen.
+# Re-emit pandoc's streams so the caller sees what it would have seen.
 cat "$cap/stdout.txt"
 cat "$cap/stderr.txt" >&2
 exit "$status"
