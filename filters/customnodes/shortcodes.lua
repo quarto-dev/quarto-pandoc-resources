@@ -201,7 +201,10 @@ local function handle_shortcode(shortcode_tbl, node, context)
 end
 
 local _shortcodes_filter = nil
+-- Built on first use: a host profile may leave the `pre-shortcodes-filter`
+-- entry out, and the callers here still need the pass.
 function process_shortcodes(content)
+  _shortcodes_filter = _shortcodes_filter or shortcodes_filter()
   return _quarto.ast.walk(content, _shortcodes_filter)
 end
 
