@@ -160,7 +160,7 @@ class Workflows(unittest.TestCase):
         """publish-splits needs the whole of ci.yml, so a job that is expected to
         fail must not fail the run."""
         text = (ROOT / ".github/workflows/ci.yml").read_text()
-        red = re.search(r"EXPECTED_RED: (.+)", text)[1].split()
+        red = re.search(r"EXPECTED_RED: (.*)", text)[1].strip('"').split()
         jobs = dict(re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)+)", text, re.M))
         for name, body in jobs.items():
             self.assertEqual("    continue-on-error: true\n" in body, name in red, name)

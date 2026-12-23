@@ -7,7 +7,8 @@
 --
 -- or, for a bundle, `members` and `combine` in place of `make`. A member is
 -- `{ name, make }` and its registry name is `<bundle>/<member>`. `make()`
--- returns the filter table (for a plural entry, the list of sub-filters).
+-- returns the filter table (for a plural entry, the list of sub-filters). A host
+-- profile's entry may hand over `filter` or `filters` instead of `make`.
 -- `combine` turns the list of member filters into one filter.
 --
 -- Data about an entry lives here, never on a handler table: combineFilters
@@ -69,6 +70,34 @@ local function new_registry(fail_)
     end
     specs[name] = spec
     origins[spec] = "default"
+    segment_of[spec] = segment
+    segments[segment] = segments[segment] or {}
+    table.insert(segments[segment], spec)
+  end
+
+  function registry:assert_open()
+    if self.sealed then
+      fail_("the registry is sealed; register() has returned")
+    end
+  end
+
+  -- An entry that a host profile registers. Unlike a default spec, it may hand
+  -- over a built `filter` or `filters`. It cannot be a bundle.
+  function registry:add_profile(spec, segment)
+    self:assert_open()
+    local name = type(spec) == "table" and spec.name
+    if type(name) ~= "string" or name == "" then
+      fail_("a profile entry has no name")
+    end
+    check_free(name)
+    if spec.members ~= nil then
+      fail_("'" .. name .. "' has members; a profile cannot register a bundle")
+    end
+    if spec.make == nil and spec.filter == nil and spec.filters == nil then
+      fail_("'" .. name .. "' has no make(), filter or filters")
+    end
+    specs[name] = spec
+    origins[spec] = "profile"
     segment_of[spec] = segment
     segments[segment] = segments[segment] or {}
     table.insert(segments[segment], spec)

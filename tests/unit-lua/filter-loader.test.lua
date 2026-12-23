@@ -45,6 +45,10 @@ quarto = { utils = { type = pandoc.utils.type, as_inlines = pandoc.utils.blocks_
 dofile("filters/normalize/normalize.lua")
 dofile("filters/normalize/astpipeline.lua")
 
+function param(_, default) return default end
+function file_metadata() return { Meta = function() end } end
+_quarto.host = dofile("filters/modules/host.lua")
+
 local loader = dofile("filters/modules/filter_loader.lua")
 
 -- Helpers ---------------------------------------------------------------------
@@ -232,31 +236,18 @@ function TestShapes:test_plural_display_name_flags_and_traverser_pass_through()
   lu.assertNil(entries[2].traverser)
 end
 
-function TestShapes:test_construction_order_is_not_assembly_order()
+function TestShapes:test_construction_order_is_not_running_order()
   local built = {}
   local function spec(name)
     return { name = name, make = function() table.insert(built, name); return {} end }
   end
   local groups = {}
   for _, segment in ipairs(loader.construction_order) do groups[segment] = { spec(segment) } end
-  local list = loader.build({ "init", "normalize", "pre", "layout", "post", "finalize" },
-    { groups = groups })
-  -- every segment is built, crossref included although it is gated out here
+  local list = loader.build({ groups = groups })
   lu.assertEquals(built, { "init", "normalize", "pre", "post", "finalize", "layout", "crossref" })
-  lu.assertEquals(names(list), { "init", "normalize", "pre", "layout", "post", "finalize" })
-end
-
-function TestShapes:test_markers_and_built_entries_keep_their_place()
-  local groups = {}
-  for _, segment in ipairs(loader.construction_order) do groups[segment] = {} end
-  groups.init = { { name = "i", make = function() return {} end } }
-  local prebuilt = { name = "shim", filter = {} }
-  local list = loader.build(
-    { loader.marker("pre-ast"), "init", { entries = { prebuilt } }, loader.marker("post-ast") },
-    { groups = groups })
-  lu.assertEquals(names(list), { "pre-ast", "i", "shim", "post-ast" })
-  lu.assertEquals(list[1].filter, {})
-  lu.assertIs(list[3], prebuilt)
+  lu.assertEquals(names(list), { "pre-ast", "init", "normalize", "post-ast", "pre-quarto",
+    "pre", "crossref", "post-quarto", "pre-render", "layout", "post", "post-render",
+    "pre-finalize", "finalize", "post-finalize" })
 end
 
 -- Default groups --------------------------------------------------------------
@@ -376,22 +367,25 @@ function TestDump:test_dump_lists_the_resolved_entries()
   os.remove(path)
   env.QUARTO_HOST_DUMP = path
   local fresh = dofile("filters/modules/filter_loader.lua") -- reads the variable once
-  fresh.build({ fresh.marker("pre-ast"), "init", "layout" }, { groups = dump_groups() })
+  fresh.build({ groups = dump_groups() })
   local f = assert(io.open(path), "dump file absent")
   local dump = pandoc.json.decode(f:read("a"), false)
   f:close()
   os.remove(path)
   lu.assertEquals(dump.format, FORMAT)
   lu.assertFalse(dump.has_profile)
-  lu.assertEquals(names(dump.list), { "pre-ast", "a", "b", "p-unroll" })
+  local listed = {}
+  for _, row in ipairs(dump.list) do
+    if row.kind == "entry" then table.insert(listed, row) end
+  end
+  lu.assertEquals(names(listed), { "a", "b", "p-unroll" })
   lu.assertEquals(dump.list[1].kind, "marker")
-  lu.assertEquals(dump.list[2].kind, "entry")
-  lu.assertEquals(dump.list[2].flags, { "has_a" })
-  lu.assertEquals(dump.list[2].traverser, "jog")
-  lu.assertEquals(dump.list[3].members, { "b/m" })
-  lu.assertEquals(dump.list[4].display_name, "p")
-  lu.assertTrue(dump.list[4].plural)
-  lu.assertFalse(dump.list[3].plural)
+  lu.assertEquals(listed[1].flags, { "has_a" })
+  lu.assertEquals(listed[1].traverser, "jog")
+  lu.assertEquals(listed[2].members, { "b/m" })
+  lu.assertEquals(listed[3].display_name, "p")
+  lu.assertTrue(listed[3].plural)
+  lu.assertFalse(listed[2].plural)
   lu.assertEquals(dump.registry[2], { name = "b/m", kind = "member", segment = "init", parent = "b", origin = "default" })
 end
 
@@ -404,7 +398,7 @@ function TestDump:test_nothing_is_opened_when_unset_or_empty()
       table.insert(opened, path)
       return real_open(path, ...)
     end
-    fresh.build({ "init" }, { groups = dump_groups() })
+    fresh.build({ groups = dump_groups() })
     io.open = real_open
     lu.assertEquals(opened, {})
   end
@@ -417,7 +411,7 @@ function TestDump:test_a_rejected_spec_writes_no_file()
   local fresh = dofile("filters/modules/filter_loader.lua")
   local groups = dump_groups()
   groups.post = { { name = "bad", filter = {} } }
-  contains("bad", function() fresh.build({ "init" }, { groups = groups }) end)
+  contains("bad", function() fresh.build({ groups = groups }) end)
   lu.assertNil(io.open(path))
 end
 

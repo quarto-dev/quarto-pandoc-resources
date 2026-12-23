@@ -92,14 +92,10 @@ jobs:
           git ls-files '*.lua' > lua-files.txt
           pandoc lua scripts/ci/check-lua-syntax.lua lua-files.txt
 
-  # The next three wait for later work. Each fails with its expected message,
-  # and neither `required` nor the run counts it, until the file it needs exists.
   # The identity job compares the resolved list with no profile against the list
-  # Quarto 1's own main.lua builds at the pin (decision 46). Until plans 05 and 03a
-  # land the loader it fails with "no loader".
+  # Quarto 1's own main.lua builds at the pin (decision 46).
   identity:
     runs-on: ubuntu-24.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -112,26 +108,36 @@ jobs:
 
   contract:
     runs-on: ubuntu-24.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
-      - name: Host contract and direction-2 guards
+      - name: Install pandoc
         run: |
-          echo "expected-red: filters/modules/profile_contract.lua does not exist yet"
-          exit 1
+          scripts/ci/install-pandoc "$RUNNER_TEMP/pandoc" > "$RUNNER_TEMP/pandoc.list"
+          dirname "$(head -1 "$RUNNER_TEMP/pandoc.list" | cut -d= -f2)" >> "$GITHUB_PATH"
+      - name: Host contract and direction-2 guards
+        run: python3 -I scripts/check-host-contract
 
+  # The loader builds paths from PANDOC_SCRIPT_FILE, and nothing else runs it
+  # on Windows.
   windows-loader:
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
-      - name: No-profile loader test
+      - name: Install pandoc
         shell: bash
         run: |
-          echo "expected-red: the profile loader does not exist yet"
-          exit 1
+          v=$(python -c 'import tomllib; print(tomllib.load(open("PINS.toml","rb"))["pandoc"]["targets"][0])')
+          curl -fsSL -o "$RUNNER_TEMP/pandoc.zip" "https://github.com/jgm/pandoc/releases/download/$v/pandoc-$v-windows-x86_64.zip"
+          python -m zipfile -e "$RUNNER_TEMP/pandoc.zip" "$RUNNER_TEMP/pandoc"
+          cygpath -w "$RUNNER_TEMP/pandoc/pandoc-$v" >> "$GITHUB_PATH"
+      - name: Loader tests
+        shell: bash
+        run: python -I scripts/run-luaunit --only filter-loader --only host-profile
+      - name: Silent without a profile
+        shell: bash
+        run: python -I scripts/check-loader-silent
 
   required:
     if: always()
@@ -141,7 +147,7 @@ jobs:
       - name: Every job not expected red succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-          EXPECTED_RED: identity contract windows-loader
+          EXPECTED_RED: ""
         run: |
           echo "$NEEDS" | jq -e --arg red "$EXPECTED_RED" \
             '[to_entries[] | select(.key as $k | ($red | split(" ") | index($k)) | not)
