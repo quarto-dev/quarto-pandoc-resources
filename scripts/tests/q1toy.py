@@ -19,6 +19,8 @@ def make_pair(where):
            {"configuration": "export DENO=v1\nexport PANDOC=3.13\n",
             "src/resources/filters/main.lua":
                 'import("./a.lua")\nlocal x = param("alpha", 1)\n'})
+    # As in quarto-cli, the pinned release is past the last commit on the trees.
+    commit(q1, "Release notes\n", {"news/changelog.md": "1.0\n"})
     git(q1, "tag", "v1.0.0")
     repo = make_seed(where, q1)
     git(repo, "switch", "-q", "-c", "main")

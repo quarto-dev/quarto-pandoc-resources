@@ -64,7 +64,7 @@ SECRETS = re.compile(
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 MAX_BLOB = 1_000_000
-ALLOWED_TAG = re.compile(r"q1/.+|split/v\d+\.\d+\.\d+/.+|v\d+\.\d+\.\d+")
+ALLOWED_TAG = re.compile(r"q1/.+|split/v\d+\.\d+\.\d+(-rehearsal)?/.+|v\d+\.\d+\.\d+(-rehearsal)?")
 
 
 class Checker:
@@ -243,6 +243,7 @@ class ImportChecker(Checker):
             return
         allowed = self.config_lines("allow-at.txt")
         pin, pending = base[0], []
+        self.seed_pin = base[0]
         for sha in self.out("rev-list", "--reverse", "--topo-order", "--no-merges",
                             "q1/base..HEAD").split():
             message = self.out("log", "-1", "--format=%B", sha)
@@ -292,7 +293,12 @@ class ImportChecker(Checker):
             self.fail("pin-paths", f"{sha}: a pin advance touches only PINS.toml")
         if self.pin_at(sha) != new:
             self.fail("pin-value", f"{sha}: PINS.toml does not record the trailer id")
-        if self.pin_at(f"{sha}^") != old:
+        previous = self.pin_at(f"{sha}^")
+        if old == self.seed_pin and previous and qpr.is_ancestor(self.q1, old, previous) \
+                and not qpr.selected_commits(self.q1, old, previous):
+            # The seed's pin may be past the last commit on the six trees.
+            old = previous
+        if previous != old:
             self.fail("pin-value", f"{sha}: the previous pin is not {old}")
         if not qpr.is_ancestor(self.q1, old, new):
             self.fail("pin-order", f"{sha}: {new} does not descend from {old}")
