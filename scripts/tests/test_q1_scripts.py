@@ -65,6 +65,17 @@ class DifferentialTest(unittest.TestCase):
             "row19-table-foot-bodyhead.qmd",
         ])
 
+    def test_status_lines_ignore_lua_source_line_numbers(self):
+        # an added line in a filter moves the location a warning reports
+        diff = load("q1-differential")
+        before = b"WARNING (/r/filters/customnodes/floatreftarget.lua:1254) PowerPoint output"
+        after = before.replace(b":1254)", b":1278)")
+        self.assertEqual(diff.normalize_status(before), diff.normalize_status(after))
+        self.assertNotEqual(diff.normalize_status(before),
+                            diff.normalize_status(after.replace(b"PowerPoint", b"Word")))
+        # rendered output keeps its numbers
+        self.assertEqual(diff.normalize("a.tex", after), after)
+
     def test_fixture_lines_default_their_formats(self):
         diff = load("q1-differential")
         fixtures = diff.read_fixtures(SCRIPTS / "q1-differential-fixtures.txt")

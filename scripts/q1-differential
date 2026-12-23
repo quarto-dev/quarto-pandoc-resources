@@ -24,6 +24,8 @@ Named normalizers (the only nondeterminism found at the null seam):
   work-dir-paths    the before/after scratch directory in a message
   pdf-bytes         a PDF is not compared when a .tex of the same name is kept; the
                     renders pass keep-tex for latex and beamer, and compare the .tex
+  lua-source-lines  the line number in a `.lua:N)` warning location, on stderr
+                    status lines only
 """
 
 import argparse
@@ -60,6 +62,12 @@ NORMALIZERS = [
     ("epub-uuid", re.compile(rb"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), b"urn:uuid:UUID"),
     ("work-dir-paths", re.compile(rb"/(before|after)/(\d+)/"), b"/PHASE/\\2/"),
     ("temp-file-names", re.compile(rb"(?<=/)[0-9a-f]{16}\.(json|html|md|yml|lua)\b"), b"TEMP.\\1"),
+]
+
+
+# Applied to the status (error and warning) lines of stderr only, never to output.
+STATUS_NORMALIZERS = [
+    ("lua-source-lines", re.compile(rb"\.lua:\d+\)"), b".lua:LINE)"),
 ]
 
 
@@ -149,6 +157,13 @@ def normalize(name, data):
     return data
 
 
+def normalize_status(data):
+    data = normalize("stderr", data)
+    for _, rx, repl in STATUS_NORMALIZERS:
+        data = rx.sub(repl, data)
+    return data
+
+
 def collect(workdir, skip):
     """Map relative output path -> normalized bytes for everything rendered."""
     out = {}
@@ -190,7 +205,7 @@ def render(root, src, fmt, workdir, env):
     extra = ["-M", "keep-tex:true"] if fmt in ("latex", "beamer") else []
     r = run([str(root / "package/dist/bin/quarto"), "render", str(target), "--to", fmt, *extra],
             env=env, cwd=workdir)
-    err = normalize("stderr", r.stderr)
+    err = normalize_status(r.stderr)
     # progress lines carry timings and temp names; keep only the status and error lines
     err_lines = [l for l in err.decode(errors="replace").splitlines()
                  if re.search(r"ERROR|WARN|error:|FATAL", l)]
