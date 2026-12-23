@@ -1,0 +1,1 @@
+# <fixture-path><TAB><output-file-or-glob><TAB><reason>; rows are added only by plan 08a (decision 130)
