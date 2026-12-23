@@ -35,6 +35,9 @@ jobs:
           scripts/check-pandoc-pin "${args[@]}"
       - name: Tree rules
         run: scripts/check-trees
+      # A gated entry must not pass on a stale blob (decision 70); not expected red.
+      - name: Params blobs cover every param() read
+        run: python3 -I scripts/check-param-keys
 
   scripts:
     runs-on: ubuntu-24.04
@@ -91,16 +94,21 @@ jobs:
 
   # The next three wait for later work. Each fails with its expected message,
   # and neither `required` nor the run counts it, until the file it needs exists.
+  # The identity job compares the resolved list with no profile against the list
+  # Quarto 1's own main.lua builds at the pin (decision 46). Until plans 05 and 03a
+  # land the loader it fails with "no loader".
   identity:
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
-      - name: Default filter list identity
+      - name: Install pandoc
         run: |
-          echo "expected-red: the identity job needs the profile loader and the params blobs"
-          exit 1
+          scripts/ci/install-pandoc "$RUNNER_TEMP/pandoc" > "$RUNNER_TEMP/pandoc.list"
+          dirname "$(head -1 "$RUNNER_TEMP/pandoc.list" | cut -d= -f2)" >> "$GITHUB_PATH"
+      - name: Default filter list identity
+        run: python3 -I scripts/check-identity
 
   contract:
     runs-on: ubuntu-24.04
