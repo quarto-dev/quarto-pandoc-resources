@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import tempfile
@@ -152,6 +153,18 @@ class TreeRules(Base):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("quarto2", out)
+
+
+class Workflows(unittest.TestCase):
+    def test_expected_red_jobs_do_not_fail_the_workflow(self):
+        """publish-splits needs the whole of ci.yml, so a job that is expected to
+        fail must not fail the run."""
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        red = re.search(r"EXPECTED_RED: (.+)", text)[1].split()
+        jobs = dict(re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)+)", text, re.M))
+        for name, body in jobs.items():
+            self.assertEqual("    continue-on-error: true\n" in body, name in red, name)
+        self.assertTrue(set(red) <= set(jobs))
 
 
 if __name__ == "__main__":

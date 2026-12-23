@@ -81,7 +81,7 @@ jobs:
         run: |
           v=$(python -c 'import tomllib; print(tomllib.load(open("PINS.toml","rb"))["pandoc"]["targets"][0])')
           curl -fsSL -o "$RUNNER_TEMP/pandoc.zip" "https://github.com/jgm/pandoc/releases/download/$v/pandoc-$v-windows-x86_64.zip"
-          unzip -q "$RUNNER_TEMP/pandoc.zip" -d "$RUNNER_TEMP/pandoc"
+          python -m zipfile -e "$RUNNER_TEMP/pandoc.zip" "$RUNNER_TEMP/pandoc"
           cygpath -w "$RUNNER_TEMP/pandoc/pandoc-$v" >> "$GITHUB_PATH"
       - name: Lua syntax
         shell: bash
@@ -90,9 +90,10 @@ jobs:
           pandoc lua scripts/ci/check-lua-syntax.lua lua-files.txt
 
   # The next three wait for later work. Each fails with its expected message,
-  # and `required` ignores it, until the file it needs exists.
+  # and neither `required` nor the run counts it, until the file it needs exists.
   identity:
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -103,6 +104,7 @@ jobs:
 
   contract:
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -113,6 +115,7 @@ jobs:
 
   windows-loader:
     runs-on: windows-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
