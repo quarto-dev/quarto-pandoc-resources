@@ -231,6 +231,7 @@ return {
     { key = "text-highlighting", default = "false" },
     { key = "toc-title-document", default = "\"Table of contents\"" },
     { key = "typst-available-fonts" },
+    { key = "typst-root-dir", default = "nil" },
     { key = "unroll-markdown-cells", default = "false" },
     { key = "use-asciidoc-native-cites" },
     { key = "user-defined-from" },

@@ -94,11 +94,25 @@ local function write_mediabag_entry(src)
   return mediaFile
 end
 
+-- `write_mediabag_entry` can return an absolute filesystem path. Typst's
+-- `image()` treats a path starting with "/" as rooted at its `--root`, not at
+-- the filesystem root, so a host that compiles with a root other than "/" names
+-- it in the `typst-root-dir` param and the path is rebased onto it. Unset (the
+-- param is Typst-only), the path is returned unchanged.
+local function typst_root_relative(absPath)
+  local rootDir = param("typst-root-dir", nil)
+  if not rootDir then
+    return absPath
+  end
+  return path.to_forward_slashes("/" .. pandoc.path.make_relative(absPath, rootDir))
+end
+
 return {
   resolved_url_cache = resolved_url_cache,
   with_mediabag_contents = with_mediabag_contents,
   fetch_and_store_image = fetch_and_store_image,
   should_mediabag = should_mediabag,
   resolve_image_from_url = resolve_image_from_url,
-  write_mediabag_entry = write_mediabag_entry
+  write_mediabag_entry = write_mediabag_entry,
+  typst_root_relative = typst_root_relative
 }
