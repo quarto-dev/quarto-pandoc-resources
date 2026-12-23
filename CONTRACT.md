@@ -210,6 +210,11 @@ them pins them in its own tests.
   the Lua reads with `param()`, with its default when every read passes the same
   literal one. A `*` marks a family built from a type name, such as
   `callout-*-title`. A host supplies the keys its formats need.
+- **Metadata values.** Pandoc's YAML reader yields `Inlines` for a string, but a
+  host that hands over JSON metadata sends a plain string (`MetaString`). The
+  filters accept both only where they say so (`brand` in
+  `quarto-post/typst-brand-yaml.lua`); a key that needs the same treatment gets
+  it in the host, not in a test for `Inlines` here.
 - **Template variables.** A template variable that a filter expects the host to
   set is the host's to set.
 - **Docx icons.** The docx callouts use `formats/docx/*.png`, which are not in
