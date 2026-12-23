@@ -272,4 +272,6 @@ $if(highlighting-definitions)$
 // syntax highlighting functions from skylighting:
 $highlighting-definitions$
 
-$endif$$if(editorial-marks)$$editorial-marks.typ()$$endif$
+$endif$$if(editorial-marks)$
+
+$editorial-marks.typ()$$endif$
