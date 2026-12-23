@@ -193,7 +193,7 @@ return {
     { key = "ipynb-title-block" },
     { key = "is-shiny-python", default = "false" },
     { key = "keep-hidden", default = "false" },
-    { key = "language", default = "nil" },
+    { key = "language" },
     { key = "listings", default = "false" },
     { key = "llms-txt", default = "false" },
     { key = "logo" },
