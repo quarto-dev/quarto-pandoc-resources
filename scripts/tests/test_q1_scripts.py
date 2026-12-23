@@ -54,9 +54,13 @@ class DifferentialTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             diff.read_allowlist(f.name)
 
-    def test_committed_allowlist_has_no_rows_at_the_null_seam(self):
+    def test_committed_allowlist_holds_only_the_ruled_changes(self):
+        # a row is a declared change to Quarto 1's output; adding one needs a ruling
         diff = load("q1-differential")
-        self.assertEqual(diff.read_allowlist(SCRIPTS / "q1-differential-allowlist.txt"), [])
+        rows = diff.read_allowlist(SCRIPTS / "q1-differential-allowlist.txt")
+        self.assertEqual(sorted(Path(r[0]).name for r in rows), [
+            "row11-margin-citation.qmd",
+        ])
 
     def test_fixture_lines_default_their_formats(self):
         diff = load("q1-differential")

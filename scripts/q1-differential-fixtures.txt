@@ -17,3 +17,4 @@ scripts/ci/fixtures/row21-pdfstandard.qmd	latex
 scripts/ci/fixtures/extension	html,typst,docx,latex
 scripts/ci/fixtures/book	html,epub,docx,latex
 scripts/ci/fixtures/shortcodes-fold.qmd	typst,docx,html,latex
+scripts/ci/fixtures/row11-margin-citation.qmd	typst
