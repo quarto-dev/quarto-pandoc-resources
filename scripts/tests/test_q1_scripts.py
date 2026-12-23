@@ -60,6 +60,7 @@ class DifferentialTest(unittest.TestCase):
         rows = diff.read_allowlist(SCRIPTS / "q1-differential-allowlist.txt")
         self.assertEqual(sorted(Path(r[0]).name for r in rows), [
             "row11-margin-citation.qmd",
+            "row16-margin-table.qmd",
             "row18-callout-lang.qmd",
             "row19-table-foot-bodyhead.qmd",
         ])
