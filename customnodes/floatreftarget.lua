@@ -599,6 +599,16 @@ end, function(float)
       RawBlock = fix_raw(false)
     })
     if made_fix then
+      -- the longtable fix-up skips the wrapper below, so wrap a margin table here,
+      -- unless columns.lua already did: a second margintable does not compile
+      if hasMarginColumn(float) and not float.parent_id
+         and not latexHasEnvironment(fixed_up_content, "margintable") then
+        noteHasColumns()
+        local wrapped = pandoc.Blocks({ latexBeginEnv("margintable") })
+        wrapped:extend(quarto.utils.as_blocks(fixed_up_content))
+        wrapped:insert(latexEndEnv("margintable"))
+        return wrapped
+      end
       return fixed_up_content
     end
   end

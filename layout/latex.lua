@@ -247,6 +247,17 @@ function latexWrapEnvironment(el, env, inline)
   tappend(el.content, {latexEndEnv(env, inline)})
 end
 
+function latexHasEnvironment(blocks, env)
+  local found = false
+  local function check(raw)
+    if raw.text:find("\\begin{" .. env .. "}", 1, true) then
+      found = true
+    end
+  end
+  _quarto.ast.walk(blocks, { RawBlock = check, RawInline = check })
+  return found
+end
+
 function latexBeginAlign(align)
   if align == "center" then
     return "{\\centering "
