@@ -215,6 +215,8 @@ function is_unlabeled_float(float)
 end
 
 function decorate_caption_with_crossref(float)
+  -- Numbers are presented whether these filters assign them or the host
+  -- does, so this asks for presence, not for numbering.
   if not _quarto.modules.crossref_numbering.crossref_present() then
     -- don't decorate captions with crossrefs information if crossrefs are disabled
     return float
@@ -261,6 +263,8 @@ end
 quarto.doc.crossref.decorate_caption_with_crossref = decorate_caption_with_crossref
 
 function full_caption_prefix(float, subfloat)
+  -- Numbers are presented whether these filters assign them or the host
+  -- does, so this asks for presence, not for numbering.
   if not _quarto.modules.crossref_numbering.crossref_present() then
     -- don't decorate captions with crossrefs information if crossrefs are disabled
     return {}
@@ -983,6 +987,8 @@ end, function(float)
   )
 end)
 
+-- Numbers are presented whether these filters assign them or the host
+-- does, so this asks for presence, not for numbering.
 _quarto.ast.add_renderer("FloatRefTarget", function(_)
   return _quarto.format.isIpynbOutput() and _quarto.modules.crossref_numbering.crossref_present()
 end, function(float)
@@ -999,6 +1005,8 @@ end, function(float)
   return pandoc.Div(blocks)
 end)
 
+-- Numbers are presented whether these filters assign them or the host
+-- does, so this asks for presence, not for numbering.
 -- this should really be "_quarto.format.isEmbedIpynb()" or something like that..
 _quarto.ast.add_renderer("FloatRefTarget", function(_)
   return _quarto.format.isIpynbOutput() and not _quarto.modules.crossref_numbering.crossref_present()
