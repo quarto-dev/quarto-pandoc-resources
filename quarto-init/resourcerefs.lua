@@ -11,8 +11,8 @@ local function handle_raw_element_resource_ref(el)
   end
 end
 
-function resourceRefs() 
-  
+-- Re-anchors the image targets of a book's chapters.
+function resource_refs_image()
   return {
     Image = function(el)
       local file = currentFileMetadataState().file
@@ -21,8 +21,17 @@ function resourceRefs()
       end
       return el
     end,
+  }
+end
 
+-- The same for the `src` and `href` of raw HTML.
+function resource_refs_raw()
+  return {
     RawInline = handle_raw_element_resource_ref,
     RawBlock = handle_raw_element_resource_ref,
   }
+end
+
+function resourceRefs()
+  return combineFilters({ resource_refs_image(), resource_refs_raw() })
 end

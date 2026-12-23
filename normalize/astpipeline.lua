@@ -1,7 +1,7 @@
 -- astpipeline.lua
 -- Copyright (C) 2023 Posit Software, PBC
 
-function quarto_ast_pipeline()
+function quarto_ast_pipeline_specs()
   local patterns = require("modules/patterns")
   local constants = require("modules/constants")
 
@@ -313,30 +313,37 @@ function quarto_ast_pipeline()
     return filter
   end
 
+  local function member(name, make)
+    return { name = name, make = make }
+  end
+
   return {
     { name = "astpipeline-process-list-tables",
-      filter = _quarto.modules.listtable.list_table_filter(),
+      make = function() return _quarto.modules.listtable.list_table_filter() end,
       traverser = 'jog',
     },
 
     { name = "astpipeline-process-definition-lists",
-      filter = _quarto.modules.definitionlist.definition_list_filter(),
+      make = function() return _quarto.modules.definitionlist.definition_list_filter() end,
       traverser = 'jog',
     },
     
     { name = "astpipeline-process-tables",
-      filter = astpipeline_process_tables(),
+      make = astpipeline_process_tables,
       traverser = 'jog',
     },
     
     { name = "normalize-combined-1",
-      filter = combineFilters({
-          extract_latex_quartomarkdown_commands(),
-          forward_cell_subcaps(),
-          parse_extended_nodes(),
-          code_filename(),
-          normalize_fixup_data_uri_image_extension(),
-          {
+      members = {
+        member("extract_latex_quartomarkdown_commands",
+          function() return extract_latex_quartomarkdown_commands() end),
+        member("forward_cell_subcaps", function() return forward_cell_subcaps() end),
+        member("parse_extended_nodes", function() return parse_extended_nodes() end),
+        member("code_filename", function() return code_filename() end),
+        member("normalize_fixup_data_uri_image_extension",
+          function() return normalize_fixup_data_uri_image_extension() end),
+        member("fenced_div_warning", function()
+          return {
             Str = function(el)
                 if string.match(el.text, ":::(:*)") then 
                   local error_message = 
@@ -345,18 +352,27 @@ function quarto_ast_pipeline()
                   warn(error_message)
                 end
             end
-          },
-      }),
+          }
+        end),
+      },
+      combine = combineFilters,
       traverser = 'jog',
     },
 
     { 
       name = "normalize-combine-2", 
-      filter = combineFilters({
-          parse_md_in_html_rawblocks(),
-          parse_floatreftargets(),
-          parse_blockreftargets()
-      }),
+      members = {
+        member("parse_md_in_html_rawblocks", function() return parse_md_in_html_rawblocks() end),
+        member("parse_floatreftargets", function() return parse_floatreftargets() end),
+        member("parse_blockreftargets", function() return parse_blockreftargets() end),
+      },
+      combine = combineFilters,
     },
   }
+end
+
+-- The entries of the AST pipeline. Also used at run time, to parse markdown
+-- strings into Quarto's AST (common/pandoc.lua).
+function quarto_ast_pipeline()
+  return quarto_filter_loader.materialize_specs(quarto_ast_pipeline_specs())
 end
