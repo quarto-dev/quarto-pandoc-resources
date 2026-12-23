@@ -1,2 +1,3 @@
 # <fixture-path><TAB><output-file-or-glob><TAB><reason>; rows are added only by plan 08a (decision 130)
 scripts/ci/fixtures/row11-margin-citation.qmd	*.typ	declared change: margin citations under citeproc, Typst: \( becomes ( in .typ text; PDF unchanged
+scripts/ci/fixtures/row18-callout-lang.qmd	*.tex	declared fix, quarto-cli#15557

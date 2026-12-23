@@ -60,6 +60,7 @@ class DifferentialTest(unittest.TestCase):
         rows = diff.read_allowlist(SCRIPTS / "q1-differential-allowlist.txt")
         self.assertEqual(sorted(Path(r[0]).name for r in rows), [
             "row11-margin-citation.qmd",
+            "row18-callout-lang.qmd",
         ])
 
     def test_fixture_lines_default_their_formats(self):

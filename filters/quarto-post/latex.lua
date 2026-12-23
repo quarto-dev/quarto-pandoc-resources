@@ -49,7 +49,10 @@ function latexCalloutBoxDefault(title, callout_type, icon, callout)
     if title:len() > 0 then
        suffix = pandoc.utils.stringify(titleDelim()) .. " " .. title
     end
-    title = display_title .. " \\ref*{" .. callout.attr.identifier .. "}" .. suffix
+    -- an explicit `crossref-<type>-title` term names a numbered callout, as
+    -- it does a figure or a table
+    local explicit_title = param("language", {})["crossref-" .. ref .. "-title"]
+    title = (explicit_title or display_title) .. " \\ref*{" .. callout.attr.identifier .. "}" .. suffix
     calloutContents:insert(pandoc.RawInline('latex', '\\quartocallout' .. crossref_info.ref_type .. '{' .. callout.attr.identifier .. '} '))
   else
     if title:len() > 0 then
@@ -142,7 +145,13 @@ function latexCalloutBoxSimple(title, type, icon, callout)
     if title:len() > 0 then
        delim = pandoc.utils.stringify(titleDelim())
     end
-    title = crossref_info.prefix .. " \\ref*{" .. callout.attr.identifier .. "}" .. delim .. " " .. title
+    -- as in latexCalloutBoxDefault; otherwise the localized
+    -- `callout-<type>-title` term, as the default appearance and
+    -- `callout_title_prefix` (modules/callouts.lua) use, not the English
+    -- category prefix
+    local explicit_title = param("language", {})["crossref-" .. ref .. "-title"]
+    local fallback = param("callout-" .. type .. "-title", crossref_info.prefix)
+    title = (explicit_title or fallback) .. " \\ref*{" .. callout.attr.identifier .. "}" .. delim .. " " .. title
     calloutContents:insert(pandoc.RawInline('latex', '\\quartocallout' .. crossref_info.ref_type .. '{' .. callout.attr.identifier .. '} '))
   end
 
