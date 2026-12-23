@@ -36,21 +36,20 @@ imported, and the pandoc versions the hosts target.
 ## Importing changes from quarto-cli
 
 Until quarto-cli takes its copy from here, it can keep changing the six trees.
-Import a change by applying the patches, path-renamed (`src/resources/` removed),
-never by copying directories: this repository has files that quarto-cli lacks,
-and copying would delete them. Take the commits that
-`git log <pin>..<new> -- <the six quarto-cli paths>` lists, apply them in order,
-keep the `Quarto-CLI-Commit:` trailer on each, rewrite references in messages
-with the rules in `scripts/replace-message.txt`, and move the pin in
-`PINS.toml`.
+`scripts/import-from-q1` imports those changes as patches, path-renamed
+(`src/resources/` removed), and moves the pin in `PINS.toml`. It never copies
+directories: this repository has files that quarto-cli lacks, and copying would
+delete them. The steps are in [RELEASING.md](RELEASING.md).
 
 ## Regenerating the pandoc-derived files
 
-At a pandoc bump, compare the new pandoc's own templates
-(`pandoc --print-default-data-file`) with the copies in `formats/pdf/pandoc/`,
-`formats/beamer/pandoc/` and `formats/typst/pandoc/quarto/`, starting from the
-reference copies named above. Update `pandoc.targets` in `PINS.toml` and the
-attribution in `NOTICE` together with the files.
+At a pandoc bump, run `scripts/regenerate-templates <version>`, which refreshes
+the copies in `formats/pdf/pandoc/` and `formats/beamer/pandoc/`, compare the
+tweaked `common.latex` with the new `latex.common` by hand, and compare the
+Typst partials in `formats/typst/pandoc/quarto/` with the new pandoc's
+templates. Update `pandoc.targets` in `PINS.toml` and the attribution in
+`NOTICE` together with the files. A copy that must differ at one pandoc version
+is listed in `scripts/ci/pandoc-skew.txt`.
 
 ## History
 
@@ -92,12 +91,19 @@ Here `replace-message.txt` is `scripts/replace-message.txt`.
 
 ## Scripts and tests
 
-- `scripts/check-history` checks everything up to `q1/base`. It needs a
-  quarto-cli clone at `.cache/q1.git`, or `--q1 <path>`:
-  `git clone --bare --filter=blob:none https://github.com/quarto-dev/quarto-cli .cache/q1.git`
-- `scripts/split-trees --out <dir>` builds the six `split/<tree>` branches.
-- `python3 -m unittest discover -s scripts/tests` runs the tests. It needs the
-  pinned `git-filter-repo` on `PATH`.
+- `scripts/check-history` checks everything up to `q1/base`, and with
+  `--imports` the commits after it. It needs a quarto-cli clone at `.cache/q1`,
+  or `--q1 <path>`:
+  `git clone --bare --filter=blob:none https://github.com/quarto-dev/quarto-cli .cache/q1`
+- `scripts/split-trees --out <dir>` builds the six `split/<tree>` branches, and
+  `scripts/publish-splits` pushes them.
+- `scripts/import-from-q1` imports quarto-cli's changes.
+- `scripts/verify-q1-subtrees` checks a quarto-cli checkout after a pull.
+- `scripts/run-luaunit` runs `tests/unit-lua`.
+- `python3 -m unittest discover -s scripts/tests` runs the script tests. It
+  needs the pinned `git-filter-repo`, `pandoc` and `luac` on `PATH`.
+
+[RELEASING.md](RELEASING.md) says how to cut a release.
 
 ## License
 

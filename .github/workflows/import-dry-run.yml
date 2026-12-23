@@ -1,0 +1,49 @@
+name: import-dry-run
+
+# GitHub disables schedules after 60 days without repository activity.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.dry-run.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { fetch-depth: 0, persist-credentials: false }
+      # Uploaded before anything fetched from quarto-cli is in the workspace.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: rolling-issue, path: scripts/rolling-issue }
+      - name: Dry run against quarto-cli's main
+        id: dry-run
+        run: |
+          code=0
+          python3 -I scripts/import-from-q1 --dry-run --to main > report.txt || code=$?
+          cat report.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          test "$code" != 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: report, path: report.txt }
+
+  issue:
+    needs: dry-run
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: { name: rolling-issue }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: { name: report }
+      - name: File or update the rolling issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ needs.dry-run.outputs.code }}
+        run: python3 -I rolling-issue --code "$CODE" --report report.txt
