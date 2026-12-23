@@ -72,8 +72,9 @@ class LineEndings(unittest.TestCase):
             clone = Path(tmp) / "clone"
             git(tmp, "clone", "-q", "--no-local", "-c", "core.autocrlf=true",
                 "-c", "core.eol=crlf", str(ROOT), str(clone))
-            files = git(clone, "ls-files").splitlines()
-            crlf = [f for f in files if b"\r\n" in (clone / f).read_bytes()]
+            # git says which files are text; a PNG holds CR LF by design.
+            crlf = [line.split("\t", 1)[1] for line in git(clone, "ls-files", "--eol").splitlines()
+                    if line.split()[1] in ("w/crlf", "w/mixed")]
             self.assertEqual(crlf, [])
 
     def test_no_cr_in_blobs(self):
