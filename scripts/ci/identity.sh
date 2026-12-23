@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The default-list identity job and the stale-blob guard (plan 01c). Usage:
+# The default-list identity job and the stale-blob guard. Usage:
 #   scripts/ci/identity.sh [--q1-ref REF] [--q1 DIR] [--repo DIR]
 # --q1-ref is the pin from PINS.toml unless given; the weekly dry run passes
 # the import's --to commit and its kept worktree as --repo. The guard reads the

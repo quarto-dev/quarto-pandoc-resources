@@ -29,7 +29,7 @@ jobs:
         run: |
           code=0
           python3 -I scripts/import-from-q1 --dry-run --to main --keep-worktree "$RUNNER_TEMP/dry" > report.txt || code=$?
-          # The default list and the param() reads at the import target (plan 01c).
+          # The default list and the param() reads at the import target.
           if [ "$code" = 0 ] && [ -d "$RUNNER_TEMP/dry" ]; then
             to=$(git -C .cache/q1 rev-parse main)
             { echo; echo "== params blobs against the Lua at $to =="; } >> report.txt
@@ -38,7 +38,7 @@ jobs:
             { echo; echo "== default list identity at $to =="; } >> report.txt
             if python3 -I scripts/check-identity --q1-ref "$to" --repo "$RUNNER_TEMP/dry" >> report.txt; then :
             elif [ -f "$RUNNER_TEMP/dry/filters/modules/filter_loader.lua" ]; then code=1
-            else echo "expected-red until plans 05 and 03a land the loader" >> report.txt; fi
+            else echo "expected-red until the loader lands" >> report.txt; fi
           fi
           cat report.txt
           echo "code=$code" >> "$GITHUB_OUTPUT"

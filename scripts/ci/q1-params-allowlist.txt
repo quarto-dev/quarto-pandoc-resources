@@ -1,4 +1,4 @@
-# Keys that the Lua reads with param() and a Quarto 1 params blob legitimately lacks (decision 70).
+# Keys that the Lua reads with param() and a Quarto 1 params blob legitimately lacks.
 # key<TAB>formats<TAB>reason. Whoever imports a Quarto 1 commit that adds a read recaptures the blobs
 # (scripts/capture-q1-params <format> --q1-root <q1 checkout>) before adding a row here.
 adaptive-text-highlighting	*	an option the one-line document does not set; Quarto 1 emits it only when set, and the Lua default applies

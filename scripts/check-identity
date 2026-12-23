@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Quarto 1 default-list identity job (decision 46).
+"""The Quarto 1 default-list identity job.
 
     scripts/check-identity --q1-ref REF [--q1 DIR] [--repo DIR] [--format F]...
 
@@ -7,13 +7,13 @@ With no profile, the repo's resolved filter list must equal the list that
 Quarto 1's own `main.lua` builds at REF, for typst, html, docx and latex:
 emitted name, order, `traverser`, `flags` and plural shape (markers included). Both
 sides read the committed Quarto 1 params blob of the format
-(scripts/ci/q1-params-<format>.b64, captured by plan 07.1).
+(scripts/ci/q1-params-<format>.b64, captured by scripts/capture-q1-params).
 
 Q1 side: scripts/q1-dump-default-list on a `git archive` of REF's
 src/resources, generated on every run. Repo side: pandoc run with the repo's
-main.lua and QUARTO_HOST_DUMP, the dump hook of plan 05; the repo's loader,
-filters/modules/filter_loader.lua, must exist. Until plans 05 and 03a land it,
-the repo side fails with `no loader` (plan 01c's done-condition).
+main.lua and QUARTO_HOST_DUMP, the dump hook; the repo's loader,
+filters/modules/filter_loader.lua, must exist, or the repo side fails with
+`no loader`.
 
 --q1 is a quarto-cli clone or checkout (default: a blobless bare clone in
 .cache/q1, which scripts/check-history uses too). --repo is the tree to test
@@ -134,7 +134,7 @@ def main():
                 fail(f"identity: Quarto 1's own list at {sha[:9]} could not be dumped for {fmt}:\n{r.stderr or r.stdout}")
             q1_list = json.loads(q1_out.read_text())["list"]
             if not (a.repo / LOADER).is_file():
-                failures.append(f"{fmt}: no loader: {LOADER} does not exist (plans 05 and 03a land it); "
+                failures.append(f"{fmt}: no loader: {LOADER} does not exist; "
                                 f"Q1's list at {sha[:9]} has {len(q1_list)} entries")
                 continue
             r = repo_side(a.repo, blob, tmp / "q1", repo_out, a.pandoc)

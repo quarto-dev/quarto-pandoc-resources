@@ -3,7 +3,7 @@
 
 Runs Quarto 1's own `main.lua` (from a Quarto 1 checkout or a bare `filters`
 tree) with a dumper inserted before the call `inject_user_filters_at_entry_points(`
-and writes the `list` array of the loader's dump schema (plan 05) as JSON:
+and writes the `list` array of the loader's dump schema as JSON:
 
     { "list": [ { name, display_name, kind = "entry" | "marker",
                   traverser, flags, plural } ] }

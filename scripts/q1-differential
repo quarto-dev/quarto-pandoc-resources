@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Before/after differential of Quarto 1 renders (decisions 40, 129, 130, 142, 165).
+"""Before/after differential of Quarto 1 renders.
 
     scripts/q1-differential --q1-root <configured quarto-cli checkout> [--repo .] [--q1-patch NAME]...
 
@@ -11,7 +11,7 @@ same on both sides). The "before" renders use Quarto 1's own six trees. The
 rendered to each of its formats on both sides and the outputs compared byte for
 byte after the named normalizers below. A difference with no row in
 `scripts/q1-differential-allowlist.txt` makes the run exit 1. The harness never
-writes an allow-list row (decisions 130 and 142).
+writes an allow-list row.
 
 Fixture lines: `<path>[<TAB><format>[,<format>...]]`. A path is relative to the
 repository root when a file exists there (`scripts/ci/fixtures/...`), otherwise
@@ -218,7 +218,7 @@ def main():
     ap.add_argument("--repo", default=str(ROOT), help="repository whose six trees replace Quarto 1's")
     ap.add_argument("--pin", help="quarto-cli commit (default: PINS.toml)")
     ap.add_argument("--q1-patch", action="append", default=[], choices=sorted(PATCHES),
-                    help="named patch applied to the 'after' tree only (decision 129)")
+                    help="named patch applied to the 'after' tree only")
     ap.add_argument("--fixtures", default=str(HERE / "q1-differential-fixtures.txt"))
     ap.add_argument("--allowlist", default=str(HERE / "q1-differential-allowlist.txt"))
     ap.add_argument("--work-dir", help="scratch directory (default: a new temporary one, removed at the end)")

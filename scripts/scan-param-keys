@@ -13,8 +13,8 @@ values resolves to all of them. A key built by concatenation
 An argument it cannot resolve (a variable that holds no literal) is reported
 as `?<expression>`; the guard treats those as unresolved, not as keys.
 
-Used by scripts/check-param-keys (the stale-blob guard, decision 70) and by
-plan 03a's scripts/gen-host-lock (decision 134).
+Used by scripts/check-param-keys (the stale-blob guard) and by
+scripts/gen-host-lock.
 """
 
 import argparse

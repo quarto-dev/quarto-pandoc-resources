@@ -1,4 +1,4 @@
-"""Tests for the stale-blob guard (decision 70), the key scanner and the identity comparison (decision 46)."""
+"""Tests for the stale-blob guard, the key scanner and the identity comparison."""
 
 import base64
 import importlib.machinery
