@@ -291,8 +291,19 @@ function render_typst_css_property_processing()
           end
         end
       end
+      -- the head row group is handled above; also each body's intermediate
+      -- head rows and the foot rows
       for _, body in ipairs(tab.bodies) do
-        for _, row in ipairs(body.body) do
+        for _, rows in ipairs({ body.head, body.body }) do
+          for _, row in ipairs(rows) do
+            for _, cell in ipairs(row.cells) do
+              annotate_cell(cell)
+            end
+          end
+        end
+      end
+      if tab.foot then
+        for _, row in ipairs(tab.foot.rows) do
           for _, cell in ipairs(row.cells) do
             annotate_cell(cell)
           end

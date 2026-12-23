@@ -1,5 +1,6 @@
 ---
 title: "Row 19: styled foot and intermediate body-head cells"
+keep-typ: true
 ---
 
 ```{=html}

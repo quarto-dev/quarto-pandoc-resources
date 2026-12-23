@@ -61,6 +61,7 @@ class DifferentialTest(unittest.TestCase):
         self.assertEqual(sorted(Path(r[0]).name for r in rows), [
             "row11-margin-citation.qmd",
             "row18-callout-lang.qmd",
+            "row19-table-foot-bodyhead.qmd",
         ])
 
     def test_fixture_lines_default_their_formats(self):
