@@ -468,23 +468,30 @@ end
 TestDump = {}
 TestDump.setUp = reset
 
+-- A file that does not exist yet, in a directory removed afterwards. Not
+-- os.tmpname(), which overflows its buffer and crashes pandoc on Windows.
+local function with_new_path(fn)
+  return pandoc.system.with_temporary_directory("dump", function(dir)
+    return fn(dir .. "/dump.json")
+  end)
+end
+
 local function dumped(override, files_only)
-  local path = os.tmpname()
-  os.remove(path)
-  env.QUARTO_HOST_DUMP = path
-  if files_only then
-    with_modules({}, function(loader) loader.build({ groups = groups() }) end)
-  else
-    build(override)
-  end
-  env.QUARTO_HOST_DUMP = nil
-  local text = read_file(path)
-  os.remove(path)
-  return pandoc.json.decode(text, false), text
+  return with_new_path(function(path)
+    env.QUARTO_HOST_DUMP = path
+    if files_only then
+      with_modules({}, function(loader) loader.build({ groups = groups() }) end)
+    else
+      build(override)
+    end
+    env.QUARTO_HOST_DUMP = nil
+    local text = read_file(path)
+    return { pandoc.json.decode(text, false), text }
+  end)
 end
 
 function TestDump:test_modes_required_and_excluded_without_a_profile()
-  local dump, text = dumped(nil, true)
+  local dump, text = table.unpack(dumped(nil, true))
   lu.assertFalse(dump.has_profile)
   lu.assertEquals(dump.modes, { crossref_numbering = "internal" })
   lu.assertEquals(dump.required, { "init-quarto-meta-init", "init-quarto-custom-meta-init",
@@ -496,7 +503,7 @@ function TestDump:test_a_profile_dump_holds_its_rows()
   local dump = dumped(WITH_SHIM .. [[
     P.modes = { crossref_numbering = "external" }
     P.excluded = { q = { status = "inert", reason = "r", formats = { "typst" } } }
-  ]])
+  ]])[1]
   lu.assertTrue(dump.has_profile)
   lu.assertEquals(dump.modes, { crossref_numbering = "external" })
   lu.assertEquals(dump.excluded.q.formats, { "typst" })

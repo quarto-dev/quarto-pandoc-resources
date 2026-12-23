@@ -344,6 +344,14 @@ end
 
 -- Dump ------------------------------------------------------------------------
 
+-- A file that does not exist yet, in a directory removed afterwards. Not
+-- os.tmpname(), which overflows its buffer and crashes pandoc on Windows.
+local function with_new_path(fn)
+  return pandoc.system.with_temporary_directory("dump", function(dir)
+    return fn(dir .. "/dump.json")
+  end)
+end
+
 TestDump = {}
 
 local function dump_groups()
@@ -363,30 +371,30 @@ function TestDump:tearDown()
 end
 
 function TestDump:test_dump_lists_the_resolved_entries()
-  local path = os.tmpname()
-  os.remove(path)
-  env.QUARTO_HOST_DUMP = path
-  local fresh = dofile("filters/modules/filter_loader.lua") -- reads the variable once
-  fresh.build({ groups = dump_groups() })
-  local f = assert(io.open(path), "dump file absent")
-  local dump = pandoc.json.decode(f:read("a"), false)
-  f:close()
-  os.remove(path)
-  lu.assertEquals(dump.format, FORMAT)
-  lu.assertFalse(dump.has_profile)
-  local listed = {}
-  for _, row in ipairs(dump.list) do
-    if row.kind == "entry" then table.insert(listed, row) end
-  end
-  lu.assertEquals(names(listed), { "a", "b", "p-unroll" })
-  lu.assertEquals(dump.list[1].kind, "marker")
-  lu.assertEquals(listed[1].flags, { "has_a" })
-  lu.assertEquals(listed[1].traverser, "jog")
-  lu.assertEquals(listed[2].members, { "b/m" })
-  lu.assertEquals(listed[3].display_name, "p")
-  lu.assertTrue(listed[3].plural)
-  lu.assertFalse(listed[2].plural)
-  lu.assertEquals(dump.registry[2], { name = "b/m", kind = "member", segment = "init", parent = "b", origin = "default" })
+  with_new_path(function(path)
+    env.QUARTO_HOST_DUMP = path
+    local fresh = dofile("filters/modules/filter_loader.lua") -- reads the variable once
+    fresh.build({ groups = dump_groups() })
+    local f = assert(io.open(path), "dump file absent")
+    local dump = pandoc.json.decode(f:read("a"), false)
+    f:close()
+    os.remove(path)
+    lu.assertEquals(dump.format, FORMAT)
+    lu.assertFalse(dump.has_profile)
+    local listed = {}
+    for _, row in ipairs(dump.list) do
+      if row.kind == "entry" then table.insert(listed, row) end
+    end
+    lu.assertEquals(names(listed), { "a", "b", "p-unroll" })
+    lu.assertEquals(dump.list[1].kind, "marker")
+    lu.assertEquals(listed[1].flags, { "has_a" })
+    lu.assertEquals(listed[1].traverser, "jog")
+    lu.assertEquals(listed[2].members, { "b/m" })
+    lu.assertEquals(listed[3].display_name, "p")
+    lu.assertTrue(listed[3].plural)
+    lu.assertFalse(listed[2].plural)
+    lu.assertEquals(dump.registry[2], { name = "b/m", kind = "member", segment = "init", parent = "b", origin = "default" })
+  end)
 end
 
 function TestDump:test_nothing_is_opened_when_unset_or_empty()
@@ -405,14 +413,14 @@ function TestDump:test_nothing_is_opened_when_unset_or_empty()
 end
 
 function TestDump:test_a_rejected_spec_writes_no_file()
-  local path = os.tmpname()
-  os.remove(path)
-  env.QUARTO_HOST_DUMP = path
-  local fresh = dofile("filters/modules/filter_loader.lua")
-  local groups = dump_groups()
-  groups.post = { { name = "bad", filter = {} } }
-  contains("bad", function() fresh.build({ groups = groups }) end)
-  lu.assertNil(io.open(path))
+  with_new_path(function(path)
+    env.QUARTO_HOST_DUMP = path
+    local fresh = dofile("filters/modules/filter_loader.lua")
+    local groups = dump_groups()
+    groups.post = { { name = "bad", filter = {} } }
+    contains("bad", function() fresh.build({ groups = groups }) end)
+    lu.assertNil(io.open(path))
+  end)
 end
 
 os.exit(lu.LuaUnit.run())
