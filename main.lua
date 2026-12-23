@@ -225,41 +225,10 @@ initCrossrefIndex()
 
 initShortcodeHandlers()
 
--- see whether the cross ref filter is enabled
-local enableCrossRef = param("enable-crossref", true)
-
 -- The filter list in running order: the segments of
--- modules/default_groups.lua between the entry points for user filters.
-local assembly = {
-  quarto_filter_loader.marker("pre-ast"),
-  "init",
-  "normalize",
-  quarto_filter_loader.marker("post-ast"),
-  quarto_filter_loader.marker("pre-quarto"),
-  "pre",
-}
-if enableCrossRef then
-  table.insert(assembly, "crossref")
-end
-tappend(assembly, {
-  -- also a real filter: it follows the book's file markers between passes
-  quarto_filter_loader.marker("post-quarto", function() return file_metadata() end),
-  quarto_filter_loader.marker("pre-render"),
-  "layout",
-  "post",
-  quarto_filter_loader.marker("post-render"),
-  quarto_filter_loader.marker("pre-finalize"),
-  "finalize",
-  quarto_filter_loader.marker("post-finalize", function()
-    return {
-      -- Pandoc = function(doc)
-      --   quarto_prof.stop()
-      -- end
-    }
-  end),
-})
-
-local quarto_filter_list = quarto_filter_loader.build(assembly)
+-- modules/default_groups.lua between the entry points for user filters, or what
+-- a host profile composes from them.
+local quarto_filter_list = quarto_filter_loader.build()
 
 -- now inject user-defined filters on appropriate positions
 inject_user_filters_at_entry_points(quarto_filter_list)
