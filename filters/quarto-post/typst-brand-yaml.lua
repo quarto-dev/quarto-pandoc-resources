@@ -259,7 +259,10 @@ function render_typst_brand_yaml()
       local brandMode = param('brand-mode') or 'light'
       brand = brand and brand[brandMode]
       -- it can contain the path but we want to store an object here
-      if not meta.brand or pandoc.utils.type(meta.brand) == 'Inlines' then
+      -- a bare path is Inlines from pandoc's YAML reader, or a plain string
+      -- (MetaString) from a host that hands over JSON metadata
+      if not meta.brand or pandoc.utils.type(meta.brand) == 'Inlines'
+          or pandoc.utils.type(meta.brand) == 'string' then
         meta.brand = {}
       end
       -- logo
