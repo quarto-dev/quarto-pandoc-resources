@@ -41,7 +41,7 @@ of it, so no tool reads them.
   later release fails until the failed one has its six tags.
 - **A release has a wrong tree:** do not delete or move it. Publish a new PATCH
   release, and say in the bad release's notes not to pull it. Hosts pull only
-  `v*` tags and may go back to an older one.
+  `v*` tags and roll forward, as [CONTRACT.md](CONTRACT.md) describes.
 - **A first publish on a new repository cannot be retried** by deleting and
   tagging again, because the ruleset forbids deleting `v*` and `split/**`. The
   repository admin has a bypass for this case.
