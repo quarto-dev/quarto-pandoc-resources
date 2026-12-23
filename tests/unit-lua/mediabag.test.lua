@@ -54,4 +54,18 @@ function TestWriteMediabagEntry:testResultJoinsDirAndFilename()
   lu.assertEquals(path, "imgtest_files/mediabag/png-base64,abc123.png")
 end
 
+-- Typst roots a path that starts with "/" at `--root`, so a host that writes
+-- mediabag files to absolute paths names the root in `typst-root-dir`.
+TestTypstRootRelative = {}
+
+function TestTypstRootRelative:testUnsetParamLeavesThePathAlone()
+  param_values = {}
+  lu.assertEquals(mediabag.typst_root_relative("/proj/sub/a.png"), "/proj/sub/a.png")
+end
+
+function TestTypstRootRelative:testPathIsRootedAtTheTypstRoot()
+  param_values = { ["typst-root-dir"] = "/proj" }
+  lu.assertEquals(mediabag.typst_root_relative("/proj/sub/a.png"), "/sub/a.png")
+end
+
 os.exit(lu.LuaUnit.run())

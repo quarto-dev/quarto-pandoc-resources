@@ -48,6 +48,7 @@ refs-target-identifier	*	a debugging or internal switch Quarto 1 sets only on re
 remove-hidden	*	an execution-engine or notebook key: the one-line document runs no engine and no notebook
 shiny-python-exec	*	an execution-engine or notebook key: the one-line document runs no engine and no notebook
 single-file-book	*	a project key: the one-line document renders outside a project, so Quarto 1 sets no value
+typst-root-dir	*	a host that compiles Typst with a root other than "/" supplies it; Quarto 1 never sets it
 typst-available-fonts	html,docx,latex	the typst font list, set only when the format is typst
 unroll-markdown-cells	*	an execution-engine or notebook key: the one-line document runs no engine and no notebook
 use-asciidoc-native-cites	*	an option the one-line document does not set; Quarto 1 emits it only when set, and the Lua default applies
