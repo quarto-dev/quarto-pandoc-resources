@@ -118,10 +118,10 @@ local function render_ipynb_layout(layout)
 end
 
 _quarto.ast.add_renderer("PanelLayout", function(_)
-  return _quarto.format.isIpynbOutput() and param("enable-crossref", true)
+  return _quarto.format.isIpynbOutput() and _quarto.modules.crossref_numbering.crossref_present()
 end, render_ipynb_layout)
 
 -- this should really be "_quarto.format.isEmbedIpynb()" or something like that..
 _quarto.ast.add_renderer("PanelLayout", function(_)
-  return _quarto.format.isIpynbOutput() and not param("enable-crossref", true)
+  return _quarto.format.isIpynbOutput() and not _quarto.modules.crossref_numbering.crossref_present()
 end, render_ipynb_layout)

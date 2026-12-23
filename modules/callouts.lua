@@ -19,7 +19,7 @@ end
 
 local function decorate_callout_title_with_crossref(callout)
   callout = ensure_custom(callout)
-  if not param("enable-crossref", true) then
+  if not _quarto.modules.crossref_numbering.crossref_present() then
     -- don't decorate captions with crossrefs information if crossrefs are disabled
     return callout
   end
