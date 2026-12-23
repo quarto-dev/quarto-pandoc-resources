@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ["path", "mediabag", "typst-css", "filter-loader", "host-profile", "lazy-shortcodes"]
+SCRIPTS = ["path", "mediabag", "typst-css", "filter-loader", "host-profile", "lazy-shortcodes",
+           "crossref-numbering"]
 VERSIONS = [("1.9.13", "1.9.13"), ("1.2.3.4", "1.2.3.4"),
             ("1.9.13+test.20260910", "1.9.13"), ("unknown", "0")]
 

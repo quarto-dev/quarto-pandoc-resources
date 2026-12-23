@@ -232,7 +232,8 @@ on a referenced partial that is in neither place.
 ## Contributing
 
 Each recipe has a half in this repository and a half in the host that consumes
-it. The host half below is quarto 2's.
+it. The host half below is quarto 2's; its `dev-docs/filter-host.md` says how
+its profile and ledger work.
 
 ### Add a filter entry
 
