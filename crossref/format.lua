@@ -108,7 +108,8 @@ function refNumberOption(type, entry)
   -- for sections just return the section levels
   if type == "sec" then
     local num = nil
-    if entry.appendix then
+    -- startAppendix is nil until an appendix heading has been seen
+    if entry.appendix and crossref.startAppendix ~= nil then
       num = string.char(64 + entry.order.section[1] - crossref.startAppendix + 1)
     elseif crossrefOption("chapters", false) then
       num = tostring(entry.order.section[1])
