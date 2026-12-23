@@ -59,10 +59,17 @@ class DifferentialTest(unittest.TestCase):
         diff = load("q1-differential")
         rows = diff.read_allowlist(SCRIPTS / "q1-differential-allowlist.txt")
         self.assertEqual(sorted(Path(r[0]).name for r in rows), [
+            "all-docx.qmd",
+            "book",
+            "callouts.qmd",
+            "extension",
+            "mixed.qmd",
             "row11-margin-citation.qmd",
             "row16-margin-table.qmd",
+            "row17-implicit-figure-alt.qmd",
             "row18-callout-lang.qmd",
             "row19-table-foot-bodyhead.qmd",
+            "shortcodes-fold.qmd",
         ])
 
     def test_status_lines_ignore_lua_source_line_numbers(self):

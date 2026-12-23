@@ -37,7 +37,10 @@ function processCitationMeta(meta) table.insert(calls, "citation"); return meta 
 package.loaded["modules/patterns"] = {}
 package.loaded["modules/constants"] = {}
 _quarto = {
-  format = { isJatsOutput = function() return env.jats == true end },
+  format = {
+    isJatsOutput = function() return env.jats == true end,
+    isDocxOutput = function() return env.docx == true end,
+  },
   modules = {},
 }
 quarto = { utils = { type = pandoc.utils.type, as_inlines = pandoc.utils.blocks_to_inlines } }
@@ -421,6 +424,42 @@ function TestDump:test_a_rejected_spec_writes_no_file()
     contains("bad", function() fresh.build({ groups = groups }) end)
     lu.assertNil(io.open(path))
   end)
+end
+
+-- Internal metadata -----------------------------------------------------------
+
+-- Pandoc's docx writer turns a metadata key it has no core property for into a
+-- custom document property, so Quarto's own keys are dropped after every user
+-- filter has run.
+TestDocxInternalMeta = {}
+
+local function post_finalize_meta(meta)
+  local groups = {}
+  for _, segment in ipairs(loader.construction_order) do groups[segment] = {} end
+  for _, entry in ipairs(loader.build({ groups = groups })) do
+    if entry.name == "post-finalize" then
+      return (entry.filter.Meta and entry.filter.Meta(meta)) or meta
+    end
+  end
+  error("no post-finalize entry")
+end
+
+local function sample_meta()
+  return { labels = "x", ["biblio-config"] = true, ["header-includes"] = "x",
+           title = "T", authors = "A" }
+end
+
+function TestDocxInternalMeta:tearDown()
+  env.docx = nil
+end
+
+function TestDocxInternalMeta:test_docx_drops_the_internal_keys_and_no_others()
+  env.docx = true
+  lu.assertEquals(post_finalize_meta(sample_meta()), { title = "T", authors = "A" })
+end
+
+function TestDocxInternalMeta:test_other_formats_keep_their_metadata()
+  lu.assertEquals(post_finalize_meta(sample_meta()), sample_meta())
 end
 
 os.exit(lu.LuaUnit.run())

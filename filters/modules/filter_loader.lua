@@ -268,6 +268,17 @@ local function write_dump(profile, modes, registry, resolved)
   out:close()
 end
 
+-- Pandoc's docx writer turns every metadata key it doesn't map to a core
+-- property into a custom document property, so the keys Quarto and these
+-- filters set for their own use are dropped before it runs. The drop is the
+-- post-finalize entry point's own filter, which runs after every user filter
+-- injected there, so nothing later re-adds them.
+local docx_internal_meta = {
+  "biblio-config", "format", "header-includes", "include-after",
+  "include-before", "labels", "listing-item", "pagetitle", "quarto",
+  "quarto-template-params", "rendered",
+}
+
 -- What the entry points that are also filters do.
 local marker_filters = {
   -- follows the book's file markers between passes
@@ -277,6 +288,14 @@ local marker_filters = {
       -- Pandoc = function(doc)
       --   quarto_prof.stop()
       -- end
+      Meta = function(meta)
+        if _quarto.format.isDocxOutput() then
+          for _, key in ipairs(docx_internal_meta) do
+            meta[key] = nil
+          end
+          return meta
+        end
+      end
     }
   end,
 }
