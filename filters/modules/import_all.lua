@@ -29,3 +29,17 @@ _quarto.modules = {
 }
 
 quarto.brand = _quarto.modules.brand
+
+-- The filter loader, from an explicit path rather than require. The standalone
+-- filters that import this file sit one directory below filters/.
+do
+  local dir = PANDOC_SCRIPT_FILE:match("(.*[/\\])") or "./"
+  local modules_dir = dir .. "modules/"
+  local chunk, err = loadfile(modules_dir .. "filter_loader.lua")
+  if not chunk then
+    modules_dir = dir .. "../modules/"
+    chunk = loadfile(modules_dir .. "filter_loader.lua")
+  end
+  assert(chunk, err)
+  quarto_filter_loader = chunk(modules_dir)
+end
