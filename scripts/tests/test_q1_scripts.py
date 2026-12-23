@@ -70,7 +70,8 @@ class DifferentialTest(unittest.TestCase):
         diff = load("q1-differential")
         for rel, _ in diff.read_fixtures(SCRIPTS / "q1-differential-fixtures.txt"):
             if rel.startswith("scripts/"):
-                self.assertTrue((SCRIPTS.parent / rel).is_file(), rel)
+                # a directory is a project fixture
+                self.assertTrue((SCRIPTS.parent / rel).exists(), rel)
 
     def test_normalizers_collapse_random_names(self):
         diff = load("q1-differential")

@@ -14,3 +14,4 @@ scripts/ci/fixtures/row19-table-foot-bodyhead.qmd	typst
 scripts/ci/fixtures/row20-author-string.qmd	latex,beamer
 scripts/ci/fixtures/row20-author-list.qmd	latex,beamer
 scripts/ci/fixtures/row21-pdfstandard.qmd	latex
+scripts/ci/fixtures/extension	html,typst,docx,latex
