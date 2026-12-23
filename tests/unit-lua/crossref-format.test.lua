@@ -18,6 +18,12 @@ function nbspString() return pandoc.Str("\u{a0}") end
 function tappend(t, values) for _, v in ipairs(values) do table.insert(t, v) end end
 function tprepend(t, values) for i = #values, 1, -1 do table.insert(t, 1, values[i]) end end
 
+function split(s, sep)
+  local t = {}
+  for p in s:gmatch("[^" .. sep .. "]+") do table.insert(t, p) end
+  return t
+end
+
 crossref = { categories = { by_ref_type = {} }, maxHeading = 1 }
 _quarto = {
   modules = { crossref_numbering = { crossref_present = function() return true end } },
@@ -71,6 +77,40 @@ function TestCalloutOrderGuard:testMissingOrderAddsNoPrefix()
   local result = callouts.decorate_callout_title_with_crossref(callout)
   lu.assertEquals(pandoc.utils.stringify(result.title), "Title")
   lu.assertEquals(#warnings, 1)
+end
+
+-- A host that numbers a merged book itself sends the chapter component in
+-- `order.chapter`; without it the Lua counters and options decide, as before.
+TestChapterComponent = {}
+
+local function number(order)
+  return pandoc.utils.stringify(formatNumberOption("fig", order))
+end
+
+function TestChapterComponent:setUp()
+  options = {}
+  crossref.startAppendix = nil
+  crossref.maxHeading = 1
+end
+
+function TestChapterComponent:testUnsetWithoutChaptersIsTheBareNumber()
+  lu.assertEquals(number({ order = 3, section = { 9 } }), "3")
+end
+
+function TestChapterComponent:testUnsetWithChaptersTakesTheSection()
+  options.chapters = true
+  lu.assertEquals(number({ order = 3, section = { 9 } }), "9.3")
+end
+
+function TestChapterComponent:testChapterReplacesTheSection()
+  lu.assertEquals(number({ order = 3, section = { 9 }, chapter = "2" }), "2.3")
+  options.chapters = true
+  lu.assertEquals(number({ order = 1, section = { 9 }, chapter = "A" }), "A.1")
+end
+
+function TestChapterComponent:testChapterPrefixesALetterStyle()
+  options["fig-labels"] = stringToInlines("alpha a")
+  lu.assertEquals(number({ order = 2, section = { 9 }, chapter = "3" }), "3.b")
 end
 
 os.exit(lu.LuaUnit.run())
