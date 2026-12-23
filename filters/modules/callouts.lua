@@ -9,6 +9,11 @@ local function callout_title_prefix(callout, withDelimiter)
     fail("unknown callout prefix '" .. refType(callout.attr.identifier) .. "'")
     return
   end
+  -- without an order there is no number to compose a prefix from
+  if callout.order == nil then
+    warn("field 'order' is missing from callout. Cannot determine title prefix for crossref.")
+    return {}
+  end
 
   -- https://github.com/quarto-dev/quarto-cli/issues/10894
   -- honor custom callout title if it exists
