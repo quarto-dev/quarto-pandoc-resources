@@ -5,7 +5,7 @@
 
 With no profile, the repo's resolved filter list must equal the list that
 Quarto 1's own `main.lua` builds at REF, for typst, html, docx and latex:
-name, order, `traverser`, `flags` and plural shape (markers included). Both
+emitted name, order, `traverser`, `flags` and plural shape (markers included). Both
 sides read the committed Quarto 1 params blob of the format
 (scripts/ci/q1-params-<format>.b64, captured by plan 07.1).
 
@@ -21,6 +21,7 @@ the repo side fails with `no loader` (plan 01c's done-condition).
 """
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -33,7 +34,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FORMATS = ["typst", "html", "docx", "latex"]
 LOADER = "filters/modules/filter_loader.lua"
-FIELDS = ["name", "display_name", "kind", "traverser", "flags", "plural"]
+# `name` in a dump is the registry key, which is unique; `display_name` is the
+# name in the emitted list, so it is the one compared with Quarto 1's.
+FIELDS = ["display_name", "kind", "traverser", "flags", "plural"]
 Q1_URL = "https://github.com/quarto-dev/quarto-cli"
 
 
@@ -69,8 +72,15 @@ def q1_side(root, blob, out, pandoc):
     return r
 
 
-def repo_side(repo, blob, out, pandoc):
-    env = dict(os.environ, QUARTO_FILTER_PARAMS=Path(blob).read_text().strip(),
+def localize_blob(raw, q1_root):
+    """A committed blob names Quarto 1's own files (the built-in shortcode
+    extensions) as /scrubbed/q1/...; point them at the extracted tree."""
+    text = base64.b64decode(raw).decode().replace("/scrubbed/q1", str(q1_root))
+    return base64.b64encode(text.encode()).decode()
+
+
+def repo_side(repo, blob, q1_root, out, pandoc):
+    env = dict(os.environ, QUARTO_FILTER_PARAMS=localize_blob(Path(blob).read_text().strip(), q1_root),
                QUARTO_SHARE_PATH=str(repo), QUARTO_HOST_DUMP=str(out))
     out.unlink(missing_ok=True)
     return subprocess.run([pandoc, "--data-dir", str(repo / "pandoc/datadir"), "-f", "markdown", "-t", "native",
@@ -84,8 +94,8 @@ def project(entries):
 
 def compare(fmt, q1_list, repo_list):
     """Return the failure text for one format, or None."""
-    q1_names = [e["name"] for e in q1_list]
-    repo_names = [e["name"] for e in repo_list]
+    q1_names = [e["display_name"] for e in q1_list]
+    repo_names = [e["display_name"] for e in repo_list]
     for name in q1_names:
         if name not in repo_names:
             return (f"{fmt}: entry '{name}' is in Q1's list but absent from the seamed loader's dump; if it was "
@@ -96,7 +106,7 @@ def compare(fmt, q1_list, repo_list):
     for i, (a, b) in enumerate(zip(project(q1_list), project(repo_list))):
         if a != b:
             diff = {k: (a[k], b[k]) for k in FIELDS if a[k] != b[k]}
-            return f"{fmt}: element {i} ('{a['name']}') differs, Q1 vs repo: {json.dumps(diff, sort_keys=True)}"
+            return f"{fmt}: element {i} ('{a['display_name']}') differs, Q1 vs repo: {json.dumps(diff, sort_keys=True)}"
     if q1_names != repo_names:
         return f"{fmt}: same entries, different order; Q1: {q1_names}; repo: {repo_names}"
     return None
@@ -127,7 +137,7 @@ def main():
                 failures.append(f"{fmt}: no loader: {LOADER} does not exist (plans 05 and 03a land it); "
                                 f"Q1's list at {sha[:9]} has {len(q1_list)} entries")
                 continue
-            r = repo_side(a.repo, blob, repo_out, a.pandoc)
+            r = repo_side(a.repo, blob, tmp / "q1", repo_out, a.pandoc)
             if not repo_out.exists() or repo_out.stat().st_size == 0:
                 failures.append(f"{fmt}: the seamed loader's dump is empty (it aborted); its stderr:\n{r.stderr.rstrip()}\n"
                                 f"if an entry was merged in the old filter = shape, rewrite it with make")

@@ -137,6 +137,18 @@ class CompareTest(unittest.TestCase):
     def test_equal_lists_pass(self):
         self.assertIsNone(self.ident.compare("typst", self.q1, json.loads(json.dumps(self.q1))))
 
+    def test_entries_are_compared_by_the_emitted_name(self):
+        # the dump's `name` is the registry key, unique where Quarto 1's names repeat
+        repo = json.loads(json.dumps(self.q1))
+        repo[1].update(name="pre-citation-title unroll")
+        self.assertIsNone(self.ident.compare("typst", self.q1, repo))
+
+    def test_the_repo_side_blob_points_at_the_quarto_1_checkout(self):
+        text = json.dumps({"shortcodes": ["/scrubbed/q1/src/resources/extensions/x.lua"]})
+        raw = base64.b64encode(text.encode()).decode()
+        out = base64.b64decode(self.ident.localize_blob(raw, Path("/q1root"))).decode()
+        self.assertEqual(json.loads(out)["shortcodes"], ["/q1root/src/resources/extensions/x.lua"])
+
     def test_a_missing_entry_names_it_and_the_next_step(self):
         repo = [e for e in self.q1 if e["name"] != "pre-citation-title"]
         msg = self.ident.compare("typst", self.q1, repo)
