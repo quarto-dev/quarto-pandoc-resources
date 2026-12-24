@@ -1,16 +1,23 @@
 # quarto-pandoc-resources
 
-The Pandoc side of Quarto: the Lua filters, the Pandoc data directory, the
-Typst, LaTeX and Beamer template partials, and the Lua unit tests. Two hosts use
-them: [Quarto 1](https://github.com/quarto-dev/quarto-cli), where the filters
-run the whole pipeline, and [Quarto 2](https://github.com/quarto-dev/q2), where
-they are the back end that writes the output.
+This repository holds the Pandoc side of Quarto: the Lua filters, the Pandoc
+data directory, the Typst, LaTeX, and Beamer templates and partials, and the Lua
+unit tests. Two programs, called *hosts*, share these files:
+
+- [Quarto 1](https://github.com/quarto-dev/quarto-cli), where the filters run
+  the whole pipeline.
+- [Quarto 2](https://github.com/quarto-dev/q2), where the filters are the back
+  end that writes the output.
+
+[CONTRACT.md](CONTRACT.md) defines what a host must provide to run the filters,
+and what a host can rely on in return.
 
 ## Layout
 
-The six trees sit at quarto-cli's own paths, so each can be a subtree there:
+The files live in six directories, called *trees*. Each tree mirrors a path in
+quarto-cli:
 
-| Here | In quarto-cli |
+| Tree | Path in quarto-cli |
 |---|---|
 | `filters/` | `src/resources/filters/` |
 | `pandoc/datadir/` | `src/resources/pandoc/datadir/` |
@@ -19,54 +26,96 @@ The six trees sit at quarto-cli's own paths, so each can be a subtree there:
 | `formats/beamer/pandoc/` | `src/resources/formats/beamer/pandoc/` |
 | `tests/unit-lua/` | `tests/unit-lua/` |
 
-Quarto 2 takes the whole repository as one subtree. Quarto 1 takes one subtree
-per tree, from the branches that `scripts/split-trees` builds. Per-tree subtrees
-do not carry `LICENSE` or `NOTICE`; see [NOTICE](NOTICE) for the files with
-their own terms. `formats/pdf/pandoc/` and `formats/beamer/pandoc/` include
-`latex.template`, `latex.common` and `beamer.template`, which no host renders
-with: they are the pristine pandoc copies to compare against at a pandoc bump.
+The LaTeX and Beamer trees also hold `latex.template`, `latex.common`, and
+`beamer.template`. No host renders with these files. They are unmodified pandoc
+copies that you compare against when you move to a new pandoc version.
 
-What a host must provide is described in [CONTRACT.md](CONTRACT.md).
+## How hosts take the files
 
-## Pins
+Change these files here, not in a host's copy. A host then pulls the change as a
+git subtree:
 
-[PINS.toml](PINS.toml) records the quarto-cli commit whose changes are all
-imported, and the pandoc versions the hosts target.
+- **Quarto 2** takes the whole repository as one subtree, at
+  `resources/pandoc-resources/`.
+- **Quarto 1** takes one subtree per tree, from the branches and tags that
+  `scripts/split-trees` builds. These subtrees don't carry `LICENSE` or
+  `NOTICE`. For the files that have their own terms, see [NOTICE](NOTICE).
 
-## Importing changes from quarto-cli
+A new Typst partial also needs a change in quarto-cli. Before you add one, see
+[Typst partials](CONTRACT.md#typst-partials).
 
-Until quarto-cli takes its copy from here, it can keep changing the six trees.
-`scripts/import-from-q1` imports those changes as patches, path-renamed
-(`src/resources/` removed), and moves the pin in `PINS.toml`. It never copies
-directories: this repository has files that quarto-cli lacks, and copying would
-delete them. The steps are in [RELEASING.md](RELEASING.md).
+To publish a release for hosts to pull, see [RELEASING.md](RELEASING.md).
 
-## Regenerating the pandoc-derived files
+## Changes from quarto-cli
 
-At a pandoc bump, run `scripts/regenerate-templates <version>`, which refreshes
-the copies in `formats/pdf/pandoc/` and `formats/beamer/pandoc/`, compare the
-tweaked `common.latex` with the new `latex.common` by hand, and compare the
-Typst partials in `formats/typst/pandoc/quarto/` with the new pandoc's
-templates. Update `pandoc.targets` in `PINS.toml` and the attribution in
-`NOTICE` together with the files. A copy that must differ at one pandoc version
-is listed in `scripts/ci/pandoc-skew.txt`.
+quarto-cli doesn't take its copy from here yet, so its six trees can still
+change. To bring those changes here, run `scripts/import-from-q1`. The script
+applies them as patches and advances the quarto-cli commit in
+[PINS.toml](PINS.toml). It never copies directories, because copying would
+delete the files that only this repository has. For the full procedure, see
+[One import cycle](RELEASING.md#one-import-cycle-from-quarto-cli).
+
+## Update to a new pandoc version
+
+[PINS.toml](PINS.toml) lists the pandoc versions that the hosts target. To add
+or change a version:
+
+1. Run `scripts/regenerate-templates <version>` to refresh the pandoc copies in
+   the LaTeX and Beamer trees.
+2. Compare the modified `common.latex` with the new `latex.common`, and merge
+   changes by hand.
+3. Compare the Typst partials with the new pandoc templates.
+4. Update `pandoc.targets` in `PINS.toml` and the attribution in `NOTICE`.
+
+If a copy must differ at one pandoc version, list it in
+`scripts/ci/pandoc-skew.txt`.
+
+## Test your changes
+
+- To run the Lua unit tests, run `scripts/run-luaunit`.
+- To run the script tests, run `python3 -m unittest discover -s scripts/tests`.
+  These tests need `pandoc`, `luac`, and the pinned `git-filter-repo` on your
+  `PATH`.
+- To check the promises in CONTRACT.md, run `scripts/check-host-contract`.
+
+## Other scripts
+
+- `scripts/publish-splits` pushes the split branches and tags.
+- `scripts/verify-q1-subtrees` checks a quarto-cli checkout after a pull.
+- `scripts/check-history` checks the history up to the `q1/base` tag. With
+  `--imports`, it also checks the commits after the tag. It needs a quarto-cli
+  clone, either at `.cache/q1` or at the path that you pass with `--q1`:
+
+  ```bash
+  git clone --bare --filter=blob:none https://github.com/quarto-dev/quarto-cli .cache/q1
+  ```
 
 ## History
 
-The history is quarto-cli's, restricted to the six trees and rewritten so that
-nothing in it links into an issue tracker or mentions a person: a bare `#N`
-became `quarto-cli#N`, a qualified `owner/repo#N` became `repo#N`, issue and
-pull request URLs lost their scheme, and `@handle` lost its `@`. Every rewritten
-commit ends with a `Quarto-CLI-Commit:` trailer naming the original, which is
-where to look for blame before a file moved: `git log --follow` and `git blame`
-stop where a file entered one of the six trees. quarto-cli's tags are not
-carried over; the tag `q1/base` marks the last rewritten commit.
-`scripts/ci/commit-map` maps original commit ids to rewritten ones.
+To trace a line past its arrival in one of the six trees, look in quarto-cli.
+`git blame` and `git log --follow` stop at that point here. Every rewritten
+commit ends with a `Quarto-CLI-Commit:` trailer that names the original commit,
+and `scripts/ci/commit-map` maps original commit IDs to rewritten ones.
+
+The history up to the `q1/base` tag is quarto-cli's history, limited to the six
+trees. The rewrite changed commit messages so that they don't link into an issue
+tracker or mention a person:
+
+| Original | Rewritten |
+|---|---|
+| `#N` | `quarto-cli#N` |
+| `owner/repo#N` | `repo#N` |
+| Issue or pull request URL | The same URL without `https://` |
+| `@handle` | `handle` |
+
+quarto-cli's tags aren't carried over.
+
+### How the history was built
 
 The history was built once, with `git-filter-repo==2.47.0`
 (`git filter-repo --version` prints `a40bce548d2c`), from a full clone of
-quarto-cli. Every commit id derives from this command, so it must not be changed
-or rerun with another build:
+quarto-cli. Every commit ID depends on the following command. **Don't change it,
+and don't rerun it with another build.**
 
 ```bash
 git clone --bare --no-tags https://github.com/quarto-dev/quarto-cli q1full.git
@@ -87,24 +136,8 @@ commit.message = msg + b"\nQuarto-CLI-Commit: quarto-dev/quarto-cli@" + commit.o
 git reflog expire --expire=now --all; git gc --prune=now
 ```
 
-Here `replace-message.txt` is `scripts/replace-message.txt`.
-
-## Scripts and tests
-
-- `scripts/check-history` checks everything up to `q1/base`, and with
-  `--imports` the commits after it. It needs a quarto-cli clone at `.cache/q1`,
-  or `--q1 <path>`:
-  `git clone --bare --filter=blob:none https://github.com/quarto-dev/quarto-cli .cache/q1`
-- `scripts/split-trees --out <dir>` builds the six `split/<tree>` branches, and
-  `scripts/publish-splits` pushes them.
-- `scripts/import-from-q1` imports quarto-cli's changes.
-- `scripts/verify-q1-subtrees` checks a quarto-cli checkout after a pull.
-- `scripts/run-luaunit` runs `tests/unit-lua`.
-- `python3 -m unittest discover -s scripts/tests` runs the script tests. It
-  needs the pinned `git-filter-repo`, `pandoc` and `luac` on `PATH`.
-
-[RELEASING.md](RELEASING.md) says how to cut a release.
+Here, `replace-message.txt` is `scripts/replace-message.txt`.
 
 ## License
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
